@@ -17,11 +17,11 @@ export default function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#FFFDE7',
+          backgroundColor: '#0a2540',
           borderRadius: '8px',
         }}
       >
-        <ChefHat color="#FF9800" size={24} strokeWidth={2} />
+        <ChefHat color="#f8f9fa" size={24} strokeWidth={2} />
       </div>
     ),
     {

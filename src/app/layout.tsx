@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PastryFlow',
+  title: 'Essoukri Groupe',
   description: 'Gestion intégrée pour Pâtisserie',
 };
 
