@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SidebarMenu>
             {filteredNavItems.map((item) => (
               <SidebarMenuItem key={item.href}>
-                <Link href={item.href} legacyBehavior passHref>
+                <Link href={item.href}>
                   <SidebarMenuButton isActive={pathname === item.href}>
                     <item.icon />
                     <span>{item.label}</span>
