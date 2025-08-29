@@ -3,7 +3,8 @@
 import { Pie, PieChart, ResponsiveContainer, Legend, Cell, Tooltip } from 'recharts';
 import { orders, products, productCategories } from '@/lib/data';
 import type { ProductCategory } from '@/lib/types';
-import { ChartTooltipContent, ChartLegendContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import type { ChartConfig } from '@/components/ui/chart';
 
 const categoryCounts = productCategories.reduce((acc, category) => {
   acc[category] = 0;
@@ -23,23 +24,23 @@ const data = Object.entries(categoryCounts)
   .map(([name, value]) => ({ name, value }))
   .filter(d => d.value > 0);
 
-const COLORS = [
-    'hsl(var(--chart-1))', 
-    'hsl(var(--chart-2))', 
-    'hsl(var(--chart-3))', 
-    'hsl(var(--chart-4))', 
-    'hsl(var(--chart-5))'
-];
+const chartConfig = data.reduce((acc, { name }, index) => {
+    acc[name as keyof typeof acc] = {
+      label: name,
+      color: `hsl(var(--chart-${index + 1}))`,
+    };
+    return acc;
+}, {} as ChartConfig)
 
 export default function ProductPopularityChart() {
   return (
-    <ResponsiveContainer width="100%" height={350}>
+    <ChartContainer config={chartConfig} className="w-full h-[350px]">
       <PieChart>
         <Tooltip 
             cursor={{ fill: 'hsl(var(--muted))' }}
             content={<ChartTooltipContent />}
         />
-        <Legend content={<ChartLegendContent />} />
+        <ChartLegend content={<ChartLegendContent />} />
         <Pie
           data={data}
           dataKey="value"
@@ -48,12 +49,13 @@ export default function ProductPopularityChart() {
           cy="50%"
           outerRadius={100}
           strokeWidth={2}
+          labelLine={false}
         >
           {data.map((entry, index) => (
-            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+            <Cell key={`cell-${index}`} fill={`var(--color-${entry.name})`} />
           ))}
         </Pie>
       </PieChart>
-    </ResponsiveContainer>
+    </ChartContainer>
   );
 }
