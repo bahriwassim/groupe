@@ -15,11 +15,11 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
 const statusColors: Record<OrderStatus, string> = {
-  Saisi: 'bg-gray-200 text-gray-800',
-  Validé: 'bg-blue-200 text-blue-800',
-  'En fabrication': 'bg-yellow-200 text-yellow-800',
-  Terminé: 'bg-green-200 text-green-800',
-  Annulé: 'bg-red-200 text-red-800',
+  Saisi: 'bg-gray-200 text-gray-800 hover:bg-gray-200',
+  Validé: 'bg-blue-200 text-blue-800 hover:bg-blue-200',
+  'En fabrication': 'bg-yellow-200 text-yellow-800 hover:bg-yellow-200',
+  Terminé: 'bg-green-200 text-green-800 hover:bg-green-200',
+  Annulé: 'bg-red-200 text-red-800 hover:bg-red-200',
 };
 
 export default function OrderList() {
