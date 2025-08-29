@@ -23,7 +23,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <RoleProvider>
-          <AppShell>
+          <AppShell title="Essoukri Groupe">
             {children}
           </AppShell>
         </RoleProvider>
