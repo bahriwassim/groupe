@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { orders, clients, products } from '@/lib/data';
 import { isToday } from 'date-fns';
-import { Sheet, Bot } from 'lucide-react';
+import { Sheet } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface ConsolidatedItem {
@@ -17,6 +17,9 @@ interface ConsolidatedItem {
 
 export default function ProductionView() {
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
+
+  const getClientName = (clientId: string) => clients.find(c => c.id === clientId)?.name || 'Inconnu';
+  const getProductName = (productId: string) => products.find(p => p.id === productId)?.name || 'Inconnu';
 
   const todaysOrders = useMemo(() => {
     return orders.filter(order => isToday(order.deliveryDate) && order.status !== 'Saisi' && order.status !== 'Annulé');
@@ -37,7 +40,7 @@ export default function ProductionView() {
     }
 
     return Array.from(itemMap.entries()).map(([name, quantity]) => ({ name, quantity })).sort((a,b) => a.name.localeCompare(b.name));
-  }, [selectedOrders]);
+  }, [selectedOrders, getProductName]);
 
   const handleToggleAll = (checked: boolean) => {
     if (checked) {
@@ -55,10 +58,6 @@ export default function ProductionView() {
     }
   };
   
-  const getClientName = (clientId: string) => clients.find(c => c.id === clientId)?.name || 'Inconnu';
-  const getProductName = (productId: string) => products.find(p => p.id === productId)?.name || 'Inconnu';
-
-
   return (
     <div className="grid md:grid-cols-2 gap-8">
       <div>
