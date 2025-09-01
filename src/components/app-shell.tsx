@@ -25,6 +25,7 @@ import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRole, UserRole, ALL_ROLES } from '@/hooks/use-role.tsx';
 import { ChefHat, LayoutDashboard, ShoppingCart, UtensilsCrossed, Calendar, FileText, BarChart2, UserCog, Package, Settings, LifeBuoy } from 'lucide-react';
+import { Logo } from '@/components/logo';
 
 const navItems = [
   { href: '/', label: 'Tableau de bord', icon: LayoutDashboard, roles: ['Admin', 'Sales', 'Planning', 'Accounting'] },
@@ -45,10 +46,7 @@ export function AppShell({ children, title }: { children: React.ReactNode, title
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <ChefHat className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-semibold font-headline">{title}</span>
+            <Logo className="h-10 w-auto" />
           </div>
         </SidebarHeader>
         <SidebarContent>

@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Essoukri Groupe',
+  title: 'Essoukri Pâtisserie',
   description: 'Gestion intégrée pour Pâtisserie',
 };
 
@@ -23,7 +23,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <RoleProvider>
-          <AppShell title="Essoukri Groupe">
+          <AppShell title="Essoukri Pâtisserie">
             {children}
           </AppShell>
         </RoleProvider>
