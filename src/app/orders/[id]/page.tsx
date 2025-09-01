@@ -25,8 +25,9 @@ const statusColors: Record<OrderStatus, string> = {
 };
 
 const Invoice = ({ order, client, getProduct }: { order: any, client: any, getProduct: (id: string) => any }) => {
-    const totalHT = order.total / 1.07;
-    const tva = order.total - totalHT;
+    const totalTTC = order.total + order.discount;
+    const totalHT = totalTTC / 1.07;
+    const tva = totalTTC - totalHT;
 
     return (
         <div className="bg-white text-black p-8">
@@ -65,21 +66,19 @@ const Invoice = ({ order, client, getProduct }: { order: any, client: any, getPr
                     <TableRow>
                         <TableHead className="text-white">Produit</TableHead>
                         <TableHead className="text-white text-right">Quantité</TableHead>
-                        <TableHead className="text-white text-right">Prix Unitaire (HT)</TableHead>
-                        <TableHead className="text-white text-right">Total (HT)</TableHead>
+                        <TableHead className="text-white text-right">Prix Unitaire (TTC)</TableHead>
+                        <TableHead className="text-white text-right">Total (TTC)</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {order.items.map(item => {
+                    {order.items.map((item: any) => {
                         const product = getProduct(item.productId);
-                        const prixHT = item.unitPrice / 1.07;
-                        const totalItemHT = item.total / 1.07;
                         return (
                             <TableRow key={item.id}>
                                 <TableCell>{product.name}</TableCell>
                                 <TableCell className="text-right">{item.quantity} {product.unit}</TableCell>
-                                <TableCell className="text-right">{prixHT.toFixed(2)} TND</TableCell>
-                                <TableCell className="text-right font-medium">{totalItemHT.toFixed(2)} TND</TableCell>
+                                <TableCell className="text-right">{item.unitPrice.toFixed(2)} TND</TableCell>
+                                <TableCell className="text-right font-medium">{item.total.toFixed(2)} TND</TableCell>
                             </TableRow>
                         );
                     })}
@@ -90,13 +89,17 @@ const Invoice = ({ order, client, getProduct }: { order: any, client: any, getPr
                 <div className="w-1/2 space-y-2 text-right">
                     <div className="flex justify-between"><span>Total HT</span><span>{totalHT.toFixed(2)} TND</span></div>
                     <div className="flex justify-between"><span>TVA (7%)</span><span>{tva.toFixed(2)} TND</span></div>
-                    <div className="flex justify-between font-bold text-xl border-t pt-2 mt-2 border-primary">
-                        <span>Total TTC</span>
+                    <div className="flex justify-between font-bold text-base border-t pt-2 mt-2 border-primary">
+                        <span>Total TTC (Avant Remise)</span>
+                        <span>{totalTTC.toFixed(2)} TND</span>
+                    </div>
+                     <div className="flex justify-between text-sm text-destructive"><span>Remise</span><span>- {order.discount.toFixed(2)} TND</span></div>
+                     <div className="flex justify-between font-bold text-xl border-t pt-2 border-primary">
+                        <span>Total Net à Payer</span>
                         <span>{order.total.toFixed(2)} TND</span>
                     </div>
-                     <div className="flex justify-between text-sm"><span>Remise</span><span>{order.discount.toFixed(2)} TND</span></div>
-                    <div className="flex justify-between text-sm"><span>Avance</span><span>{order.advance.toFixed(2)} TND</span></div>
-                    {order.secondAdvance > 0 && <div className="flex justify-between text-sm"><span>2ème Avance</span><span>{order.secondAdvance.toFixed(2)} TND</span></div>}
+                    <div className="flex justify-between text-sm"><span>Avance</span><span>- {order.advance.toFixed(2)} TND</span></div>
+                    {order.secondAdvance > 0 && <div className="flex justify-between text-sm"><span>2ème Avance</span><span>- {order.secondAdvance.toFixed(2)} TND</span></div>}
                     <div className="flex justify-between font-bold text-lg mt-2 pt-2 border-t border-primary">
                         <span>Reste à Payer</span>
                         <span>{order.remaining.toFixed(2)} TND</span>
@@ -242,3 +245,5 @@ export default function OrderDetailsPage({ params }: { params: { id: string } })
     </div>
   );
 }
+
+    

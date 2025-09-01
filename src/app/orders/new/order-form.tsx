@@ -32,12 +32,13 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { products } from '@/lib/data';
+import { products, orders, clients } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
 import { Checkbox } from '@/components/ui/checkbox';
 import React from 'react';
+import { useRouter } from 'next/navigation';
 
 const orderItemSchema = z.object({
   productId: z.string().min(1, 'Produit requis'),
@@ -67,6 +68,7 @@ type OrderFormValues = z.infer<typeof formSchema>;
 
 export default function OrderForm() {
     const { toast } = useToast();
+    const router = useRouter();
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -93,16 +95,48 @@ export default function OrderForm() {
   const watchHasSecondAdvance = form.watch('hasSecondAdvance');
 
   const subtotal = watchItems.reduce((sum, item) => sum + item.total, 0);
-  const total = subtotal - (watchDiscount || 0);
-  const remaining = total - (watchAdvance || 0) - (watchSecondAdvance || 0);
+  const total = subtotal - (watchHasDiscount ? (watchDiscount || 0) : 0);
+  const remaining = total - (watchAdvance || 0) - (watchHasSecondAdvance ? (watchSecondAdvance || 0) : 0);
 
   function onSubmit(data: OrderFormValues) {
+    const newOrderNumber = `BC-2024-${(orders.length + 1).toString().padStart(3, '0')}`;
+    const newClientId = `cli-${(clients.length + 1).toString().padStart(3, '0')}`;
+
+    const newClient = {
+        id: newClientId,
+        name: data.clientName,
+        taxId: data.clientTaxId || '',
+        contact: data.clientPhone || '',
+        address: data.clientAddress || '',
+    };
+    clients.push(newClient);
+
+    const newOrder = {
+        id: `ord-${(orders.length + 1).toString().padStart(3, '0')}`,
+        orderNumber: newOrderNumber,
+        clientId: newClientId,
+        orderDate: new Date(),
+        deliveryDate: data.deliveryDate,
+        status: 'Saisi' as const,
+        items: data.items.map((item, index) => ({
+            id: `item-${Date.now()}-${index}`,
+            ...item
+        })),
+        total: total,
+        discount: data.hasDiscount ? (data.discount || 0) : 0,
+        advance: data.advance || 0,
+        secondAdvance: data.hasSecondAdvance ? (data.secondAdvance || 0) : 0,
+        remaining: remaining,
+    }
+    orders.unshift(newOrder);
+
     toast({
         title: "Commande créée",
-        description: `Le bon de commande pour ${data.clientName} a été enregistré.`,
+        description: `Le bon de commande ${newOrderNumber} pour ${data.clientName} a été enregistré.`,
     })
-    console.log(data);
+    
     form.reset();
+    router.push(`/orders/${newOrder.id}`);
   }
 
   const addProduct = () => {
@@ -225,7 +259,7 @@ export default function OrderForm() {
                               )}
                             >
                               {field.value ? (
-                                format(field.value, 'PPP')
+                                format(field.value, 'dd/MM/yyyy')
                               ) : (
                                 <span>Choisissez une date</span>
                               )}
@@ -291,7 +325,7 @@ export default function OrderForm() {
                 <div key={field.id} className="flex flex-col gap-4 p-4 border rounded-lg">
                     <div className="flex gap-4 items-start">
                         {product && <Image src={product.imageUrl} alt={product.name} width={80} height={80} className="rounded-md object-cover" />}
-                        <div className="flex-1 grid grid-cols-4 gap-4 items-end">
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                             <div className="col-span-2">
                                 <FormLabel>Désignation</FormLabel>
                                 <Select onValueChange={(value) => handleProductChange(index, value)} defaultValue={field.productId}>
@@ -307,16 +341,20 @@ export default function OrderForm() {
                                 </SelectContent>
                                 </Select>
                             </div>
-                             <div>
-                                <FormLabel>Quantité</FormLabel>
-                                <Input
-                                type="number"
-                                min="1"
-                                {...form.register(`items.${index}.quantity`, { valueAsNumber: true })}
-                                onChange={(e) => handleQuantityChange(index, parseFloat(e.target.value) || 1)}
-                                />
+                             <div className="flex items-end gap-2">
+                                <div className="flex-grow">
+                                    <FormLabel>Quantité</FormLabel>
+                                    <Input
+                                    type="number"
+                                    min="1"
+                                    step="any"
+                                    {...form.register(`items.${index}.quantity`, { valueAsNumber: true,
+                                        onChange: (e) => handleQuantityChange(index, parseFloat(e.target.value) || 1)
+                                     })}
+                                    />
+                                </div>
+                                {product && <span className="text-sm pb-2">({product.unit})</span>}
                             </div>
-                            {product && <div className="text-sm self-center justify-self-center pt-5">({product.unit})</div>}
                             <div className="text-right">
                                 <p className="text-sm text-muted-foreground">PU</p>
                                 <p>{field.unitPrice.toFixed(2)} TND</p>
@@ -351,7 +389,7 @@ export default function OrderForm() {
             <Button type="button" variant="outline" size="sm" className="mt-4" onClick={addProduct}>
               <PlusCircle className="mr-2 h-4 w-4" /> Ajouter un article
             </Button>
-            {form.formState.errors.items && <FormMessage className="mt-2">{form.formState.errors.items.message}</FormMessage>}
+            {form.formState.errors.items && <FormMessage className="mt-2">{form.formState.errors.items._errors?.[0]}</FormMessage>}
           </CardContent>
         </Card>
 
@@ -443,7 +481,7 @@ export default function OrderForm() {
                 <span className="text-muted-foreground">Sous-total: </span>
                 <span className="font-bold">{subtotal.toFixed(2)} TND</span>
             </div>
-             {watchDiscount > 0 && (
+             {watchHasDiscount && watchDiscount > 0 && (
                 <div className="text-lg text-destructive">
                     <span className="text-muted-foreground">Remise: </span>
                     <span className="font-bold">- {watchDiscount.toFixed(2)} TND</span>
@@ -467,3 +505,5 @@ export default function OrderForm() {
     </Form>
   );
 }
+
+    
