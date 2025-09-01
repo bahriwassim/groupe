@@ -9,13 +9,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { products, productCategories } from '@/lib/data';
 import type { Product, ProductCategory } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useRole } from '@/hooks/use-role';
+import { PlusCircle } from 'lucide-react';
 
 export default function ProductCatalog() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | 'all'>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isAddProductModalOpen, setAddProductModalOpen] = useState(false);
+  const { role } = useRole();
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -50,6 +54,11 @@ export default function ProductCatalog() {
             ))}
           </SelectContent>
         </Select>
+        {role === 'Admin' && (
+            <Button onClick={() => setAddProductModalOpen(true)} className="ml-auto">
+                <PlusCircle className="mr-2 h-4 w-4" /> Ajouter un produit
+            </Button>
+        )}
       </div>
 
       <Dialog open={!!selectedProduct} onOpenChange={(isOpen) => !isOpen && setSelectedProduct(null)}>
@@ -126,6 +135,24 @@ export default function ProductCatalog() {
           </DialogContent>
         )}
       </Dialog>
+      
+       <Dialog open={isAddProductModalOpen} onOpenChange={setAddProductModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Ajouter un nouveau produit</DialogTitle>
+            </DialogHeader>
+            {/* Le formulaire d'ajout de produit sera ici */}
+            <p className="text-muted-foreground">Le formulaire de création de produit est en cours de développement.</p>
+             <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setAddProductModalOpen(false)}>
+                Annuler
+              </Button>
+               <Button type="button">
+                Enregistrer
+              </Button>
+            </DialogFooter>
+        </DialogContent>
+       </Dialog>
     </div>
   );
 }

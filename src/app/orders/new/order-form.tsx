@@ -29,16 +29,19 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2, Clock } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Clock, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { products, orders, clients } from '@/lib/data';
+import type { Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
 import { Checkbox } from '@/components/ui/checkbox';
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import ProductCatalog from '@/app/products/product-catalog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 
 const orderItemSchema = z.object({
   productId: z.string().min(1, 'Produit requis'),
@@ -66,9 +69,54 @@ const formSchema = z.object({
 
 type OrderFormValues = z.infer<typeof formSchema>;
 
+const ProductSelectionModal = ({ onSelectProduct, onOpenChange }: { onSelectProduct: (product: Product) => void, onOpenChange: (open: boolean) => void }) => {
+    const [searchTerm, setSearchTerm] = React.useState('');
+    const filteredProducts = React.useMemo(() => 
+        products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()) || p.id.toLowerCase().includes(searchTerm.toLowerCase())),
+        [searchTerm]
+    );
+
+    return (
+        <DialogContent className="max-w-3xl">
+            <DialogHeader>
+                <DialogTitle>Sélectionner un produit</DialogTitle>
+                <DialogDescription>
+                    <Input 
+                        placeholder="Rechercher par nom ou ID (ex: GT-15)..." 
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        className="mt-4"
+                    />
+                </DialogDescription>
+            </DialogHeader>
+            <div className="max-h-[60vh] overflow-y-auto p-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredProducts.map(product => (
+                        <Card key={product.id} className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => { onSelectProduct(product); onOpenChange(false); }}>
+                            <CardHeader className="p-0">
+                                <Image src={product.imageUrl} alt={product.name} width={200} height={150} className="w-full h-32 object-cover rounded-t-lg" data-ai-hint={product['data-ai-hint']} />
+                            </CardHeader>
+                            <CardContent className="p-3">
+                                <p className="font-semibold text-sm">{product.name}</p>
+                                <p className="text-xs text-muted-foreground">{product.description}</p>
+                            </CardContent>
+                             <CardFooter className="p-3 flex justify-between items-center text-xs">
+                                <Badge variant="secondary">{product.category}</Badge>
+                                <span className="font-bold">{product.price.toFixed(2)} TND / {product.unit}</span>
+                            </CardFooter>
+                        </Card>
+                    ))}
+                </div>
+            </div>
+        </DialogContent>
+    )
+}
+
 export default function OrderForm() {
     const { toast } = useToast();
     const router = useRouter();
+    const [isProductModalOpen, setProductModalOpen] = React.useState(false);
+
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -139,31 +187,17 @@ export default function OrderForm() {
     router.push(`/orders/${newOrder.id}`);
   }
 
-  const addProduct = () => {
-    const defaultProduct = products[0];
+  const addProduct = (product: Product) => {
     append({
-      productId: defaultProduct.id,
+      productId: product.id,
       quantity: 1,
-      unitPrice: defaultProduct.price,
-      total: defaultProduct.price,
+      unitPrice: product.price,
+      total: product.price,
       description: '',
     });
   };
   
   const getProduct = (productId: string) => products.find((p) => p.id === productId);
-
-  const handleProductChange = (index: number, productId: string) => {
-    const product = getProduct(productId);
-    if (product) {
-      const quantity = form.getValues(`items.${index}.quantity`);
-      update(index, {
-        ...form.getValues(`items.${index}`),
-        productId: product.id,
-        unitPrice: product.price,
-        total: product.price * quantity,
-      });
-    }
-  };
 
   const handleQuantityChange = (index: number, quantity: number) => {
     const unitPrice = form.getValues(`items.${index}.unitPrice`);
@@ -176,6 +210,9 @@ export default function OrderForm() {
 
   return (
     <Form {...form}>
+       <Dialog open={isProductModalOpen} onOpenChange={setProductModalOpen}>
+            <ProductSelectionModal onSelectProduct={addProduct} onOpenChange={setProductModalOpen} />
+       </Dialog>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
@@ -328,18 +365,8 @@ export default function OrderForm() {
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                             <div className="col-span-2">
                                 <FormLabel>Désignation</FormLabel>
-                                <Select onValueChange={(value) => handleProductChange(index, value)} defaultValue={field.productId}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Sélectionnez un article" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {products.map((product) => (
-                                    <SelectItem key={product.id} value={product.id}>
-                                        {product.name}
-                                    </SelectItem>
-                                    ))}
-                                </SelectContent>
-                                </Select>
+                                <p className="font-semibold">{product?.name}</p>
+                                <p className="text-xs text-muted-foreground">{product?.category}</p>
                             </div>
                              <div className="flex items-end gap-2">
                                 <div className="flex-grow">
@@ -386,8 +413,8 @@ export default function OrderForm() {
                 </div>
               )})}
             </div>
-            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={addProduct}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Ajouter un article
+            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setProductModalOpen(true)}>
+              <Search className="mr-2 h-4 w-4" /> Parcourir les produits
             </Button>
             {form.formState.errors.items && <FormMessage className="mt-2">{form.formState.errors.items._errors?.[0]}</FormMessage>}
           </CardContent>
@@ -505,5 +532,3 @@ export default function OrderForm() {
     </Form>
   );
 }
-
-    
