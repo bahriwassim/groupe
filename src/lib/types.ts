@@ -1,4 +1,16 @@
-export type ProductCategory = 'Salé' | 'Sucré' | 'Buffets' | 'Pain/Viennoiserie' | 'Jus/Boissons';
+export type ProductCategory =
+  | 'Salé'
+  | 'Sucré'
+  | 'Buffets'
+  | 'Pain/Viennoiserie'
+  | 'Jus/Boissons'
+  | 'Traditionnel'
+  | 'Biscuit'
+  | 'Pâtisserie Fine'
+  | 'Gâteaux Français'
+  | 'Cakes'
+  | 'Tartes'
+  | 'Gâteaux Tunisiens';
 
 export interface Product {
   id: string;
