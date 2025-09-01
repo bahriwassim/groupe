@@ -66,9 +66,9 @@ export function AppShell({ children, title }: { children: React.ReactNode, title
         <SidebarFooter>
           <Separator className="my-2" />
            <div className="p-2 flex flex-col gap-2">
-             <label className="text-xs font-medium text-muted-foreground">Rôle Actuel</label>
+             <label className="text-xs font-medium text-sidebar-foreground/70">Rôle Actuel</label>
              <Select value={role} onValueChange={(value: UserRole) => setRole(value)}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full bg-sidebar-primary text-sidebar-primary-foreground focus:ring-sidebar-ring">
                   <SelectValue placeholder="Changer de rôle" />
                 </SelectTrigger>
                 <SelectContent>
