@@ -35,12 +35,16 @@ import { format } from 'date-fns';
 import { products } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
+import Image from 'next/image';
+import { Checkbox } from '@/components/ui/checkbox';
+import React from 'react';
 
 const orderItemSchema = z.object({
   productId: z.string().min(1, 'Produit requis'),
   quantity: z.number().min(1, 'Quantité doit être au moins 1'),
   unitPrice: z.number(),
   total: z.number(),
+  description: z.string().optional(),
 });
 
 const formSchema = z.object({
@@ -52,7 +56,11 @@ const formSchema = z.object({
   deliveryTime: z.string().optional(),
   deliveryLocation: z.string().optional(),
   items: z.array(orderItemSchema).min(1, 'Au moins un article est requis'),
+  hasDiscount: z.boolean().default(false),
+  discount: z.number().min(0).optional(),
   advance: z.number().min(0).optional(),
+  hasSecondAdvance: z.boolean().default(false),
+  secondAdvance: z.number().min(0).optional(),
 });
 
 type OrderFormValues = z.infer<typeof formSchema>;
@@ -64,7 +72,11 @@ export default function OrderForm() {
     defaultValues: {
       items: [],
       advance: 0,
+      secondAdvance: 0,
+      discount: 0,
       deliveryTime: '12:00',
+      hasDiscount: false,
+      hasSecondAdvance: false,
     },
   });
 
@@ -75,9 +87,14 @@ export default function OrderForm() {
 
   const watchItems = form.watch('items');
   const watchAdvance = form.watch('advance');
+  const watchSecondAdvance = form.watch('secondAdvance');
+  const watchDiscount = form.watch('discount');
+  const watchHasDiscount = form.watch('hasDiscount');
+  const watchHasSecondAdvance = form.watch('hasSecondAdvance');
 
-  const total = watchItems.reduce((sum, item) => sum + item.total, 0);
-  const remaining = total - (watchAdvance || 0);
+  const subtotal = watchItems.reduce((sum, item) => sum + item.total, 0);
+  const total = subtotal - (watchDiscount || 0);
+  const remaining = total - (watchAdvance || 0) - (watchSecondAdvance || 0);
 
   function onSubmit(data: OrderFormValues) {
     toast({
@@ -95,11 +112,14 @@ export default function OrderForm() {
       quantity: 1,
       unitPrice: defaultProduct.price,
       total: defaultProduct.price,
+      description: '',
     });
   };
+  
+  const getProduct = (productId: string) => products.find((p) => p.id === productId);
 
   const handleProductChange = (index: number, productId: string) => {
-    const product = products.find((p) => p.id === productId);
+    const product = getProduct(productId);
     if (product) {
       const quantity = form.getValues(`items.${index}.quantity`);
       update(index, {
@@ -265,45 +285,68 @@ export default function OrderForm() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {fields.map((field, index) => (
-                <div key={field.id} className="flex gap-4 items-end p-4 border rounded-lg">
-                  <div className="flex-1">
-                    <FormLabel>Désignation</FormLabel>
-                    <Select onValueChange={(value) => handleProductChange(index, value)} defaultValue={field.productId}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionnez un article" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {products.map((product) => (
-                          <SelectItem key={product.id} value={product.id}>
-                            {product.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="w-24">
-                    <FormLabel>Quantité</FormLabel>
-                    <Input
-                      type="number"
-                      min="1"
-                      {...form.register(`items.${index}.quantity`, { valueAsNumber: true })}
-                      onChange={(e) => handleQuantityChange(index, parseInt(e.target.value) || 1)}
-                    />
-                  </div>
-                  <div className="w-32 text-right">
-                    <p className="text-sm text-muted-foreground">PU</p>
-                    <p>{field.unitPrice.toFixed(2)} TND</p>
-                  </div>
-                  <div className="w-32 text-right">
-                    <p className="text-sm text-muted-foreground">Montant</p>
-                    <p className="font-semibold">{field.total.toFixed(2)} TND</p>
-                  </div>
-                  <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+              {fields.map((field, index) => {
+                const product = getProduct(field.productId);
+                return (
+                <div key={field.id} className="flex flex-col gap-4 p-4 border rounded-lg">
+                    <div className="flex gap-4 items-start">
+                        {product && <Image src={product.imageUrl} alt={product.name} width={80} height={80} className="rounded-md object-cover" />}
+                        <div className="flex-1 grid grid-cols-4 gap-4 items-end">
+                            <div className="col-span-2">
+                                <FormLabel>Désignation</FormLabel>
+                                <Select onValueChange={(value) => handleProductChange(index, value)} defaultValue={field.productId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Sélectionnez un article" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {products.map((product) => (
+                                    <SelectItem key={product.id} value={product.id}>
+                                        {product.name}
+                                    </SelectItem>
+                                    ))}
+                                </SelectContent>
+                                </Select>
+                            </div>
+                             <div>
+                                <FormLabel>Quantité</FormLabel>
+                                <Input
+                                type="number"
+                                min="1"
+                                {...form.register(`items.${index}.quantity`, { valueAsNumber: true })}
+                                onChange={(e) => handleQuantityChange(index, parseFloat(e.target.value) || 1)}
+                                />
+                            </div>
+                            {product && <div className="text-sm self-center justify-self-center pt-5">({product.unit})</div>}
+                            <div className="text-right">
+                                <p className="text-sm text-muted-foreground">PU</p>
+                                <p>{field.unitPrice.toFixed(2)} TND</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-sm text-muted-foreground">Montant</p>
+                                <p className="font-semibold">{field.total.toFixed(2)} TND</p>
+                            </div>
+                        </div>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                    </div>
+                    <div>
+                        <FormField
+                            control={form.control}
+                            name={`items.${index}.description`}
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Description (optionnel)</FormLabel>
+                                <FormControl>
+                                    <Textarea placeholder="Ajouter une note ou une personnalisation pour cet article..." {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                    </div>
                 </div>
-              ))}
+              )})}
             </div>
             <Button type="button" variant="outline" size="sm" className="mt-4" onClick={addProduct}>
               <PlusCircle className="mr-2 h-4 w-4" /> Ajouter un article
@@ -316,7 +359,7 @@ export default function OrderForm() {
           <CardHeader>
             <CardTitle>Paiement</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
              <FormField
                 control={form.control}
                 name="advance"
@@ -330,11 +373,85 @@ export default function OrderForm() {
                   </FormItem>
                 )}
               />
+            <FormField
+              control={form.control}
+              name="hasDiscount"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    Appliquer une remise
+                  </FormLabel>
+                </FormItem>
+              )}
+            />
+            {watchHasDiscount && (
+                <FormField
+                    control={form.control}
+                    name="discount"
+                    render={({ field }) => (
+                    <FormItem className="max-w-xs">
+                        <FormLabel>Montant de la remise (TND)</FormLabel>
+                        <FormControl>
+                        <Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)}/>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            )}
+             <FormField
+              control={form.control}
+              name="hasSecondAdvance"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    Ajouter une deuxième avance
+                  </FormLabel>
+                </FormItem>
+              )}
+            />
+             {watchHasSecondAdvance && (
+                <FormField
+                    control={form.control}
+                    name="secondAdvance"
+                    render={({ field }) => (
+                    <FormItem className="max-w-xs">
+                        <FormLabel>Montant de la 2ème avance (TND)</FormLabel>
+                        <FormControl>
+                        <Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)}/>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            )}
           </CardContent>
           <CardFooter className="flex flex-col items-end gap-2 text-right">
             <div className="text-lg">
+                <span className="text-muted-foreground">Sous-total: </span>
+                <span className="font-bold">{subtotal.toFixed(2)} TND</span>
+            </div>
+             {watchDiscount > 0 && (
+                <div className="text-lg text-destructive">
+                    <span className="text-muted-foreground">Remise: </span>
+                    <span className="font-bold">- {watchDiscount.toFixed(2)} TND</span>
+                </div>
+             )}
+             <div className="text-xl border-t pt-2 w-full">
                 <span className="text-muted-foreground">Total: </span>
-                <span className="font-bold">{total.toFixed(2)} TND</span>
+                <span className="font-bold text-primary">{total.toFixed(2)} TND</span>
             </div>
             <div className="text-xl">
                 <span className="text-muted-foreground">Reste à payer: </span>
@@ -350,5 +467,3 @@ export default function OrderForm() {
     </Form>
   );
 }
-
-    

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { products, productCategories } from '@/lib/data';
 import type { ProductCategory } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 export default function ProductCatalog() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -49,7 +50,10 @@ export default function ProductCatalog() {
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {filteredProducts.map((product) => (
           <Card key={product.id} className="overflow-hidden flex flex-col">
-            <CardHeader className="p-0">
+            <CardHeader className="p-0 relative">
+              <Badge variant="secondary" className="absolute top-2 right-2 z-10">
+                {product.unit === 'kg' ? 'Par Kg' : 'Par Pièce'}
+              </Badge>
               <Image
                 src={product.imageUrl}
                 alt={product.name}

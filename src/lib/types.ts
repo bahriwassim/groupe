@@ -17,6 +17,7 @@ export interface Product {
   name: string;
   category: ProductCategory;
   price: number;
+  unit: 'pièce' | 'kg';
   imageUrl: string;
   description: string;
   'data-ai-hint'?: string;
@@ -38,6 +39,7 @@ export interface OrderItem {
   quantity: number;
   unitPrice: number;
   total: number;
+  description?: string;
 }
 
 export interface Order {
@@ -49,6 +51,8 @@ export interface Order {
   status: OrderStatus;
   items: OrderItem[];
   total: number;
+  discount: number;
   advance: number;
+  secondAdvance: number;
   remaining: number;
 }
