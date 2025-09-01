@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,6 +7,7 @@ import * as z from 'zod';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -27,11 +29,12 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { clients, products } from '@/lib/data';
+import { products } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import { Textarea } from '@/components/ui/textarea';
 
 const orderItemSchema = z.object({
   productId: z.string().min(1, 'Produit requis'),
@@ -41,8 +44,13 @@ const orderItemSchema = z.object({
 });
 
 const formSchema = z.object({
-  clientId: z.string().min(1, 'Client requis'),
+  clientName: z.string().min(1, 'Le nom du client est requis'),
+  clientPhone: z.string().optional(),
+  clientTaxId: z.string().optional(),
+  clientAddress: z.string().optional(),
   deliveryDate: z.date({ required_error: 'Date de livraison requise' }),
+  deliveryTime: z.string().optional(),
+  deliveryLocation: z.string().optional(),
   items: z.array(orderItemSchema).min(1, 'Au moins un article est requis'),
   advance: z.number().min(0).optional(),
 });
@@ -56,6 +64,7 @@ export default function OrderForm() {
     defaultValues: {
       items: [],
       advance: 0,
+      deliveryTime: '12:00',
     },
   });
 
@@ -73,7 +82,7 @@ export default function OrderForm() {
   function onSubmit(data: OrderFormValues) {
     toast({
         title: "Commande créée",
-        description: `Le bon de commande pour ${clients.find(c => c.id === data.clientId)?.name} a été enregistré.`,
+        description: `Le bon de commande pour ${data.clientName} a été enregistré.`,
     })
     console.log(data);
     form.reset();
@@ -116,73 +125,138 @@ export default function OrderForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
-            <CardTitle>Détails de la Commande</CardTitle>
+            <CardTitle>Informations Client</CardTitle>
           </CardHeader>
           <CardContent className="grid md:grid-cols-2 gap-8">
             <FormField
               control={form.control}
-              name="clientId"
+              name="clientName"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Client</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionnez un client" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {clients.map((client) => (
-                        <SelectItem key={client.id} value={client.id}>
-                          {client.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input placeholder="Nom du client" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
               control={form.control}
-              name="deliveryDate"
+              name="clientPhone"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Date de Livraison</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={'outline'}
-                          className={cn(
-                            'w-full pl-3 text-left font-normal',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, 'PPP')
-                          ) : (
-                            <span>Choisissez une date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) => date < new Date()}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                <FormItem>
+                  <FormLabel>Téléphone</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Numéro de téléphone" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="clientTaxId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>M.F (Matricule Fiscal)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Matricule fiscal" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="clientAddress"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Adresse</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Adresse du client" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
           </CardContent>
+        </Card>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle>Détails de Livraison</CardTitle>
+            </CardHeader>
+            <CardContent className="grid md:grid-cols-2 gap-8">
+                 <FormField
+                  control={form.control}
+                  name="deliveryDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Date de Livraison (Jour)</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={'outline'}
+                              className={cn(
+                                'w-full pl-3 text-left font-normal',
+                                !field.value && 'text-muted-foreground'
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, 'PPP')
+                              ) : (
+                                <span>Choisissez une date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) => date < new Date()}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="deliveryTime"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Heure de Livraison</FormLabel>
+                            <FormControl>
+                                <div className="relative">
+                                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input type="time" className="pl-10" {...field} />
+                                </div>
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="deliveryLocation"
+                    render={({ field }) => (
+                        <FormItem className="md:col-span-2">
+                        <FormLabel>Lieu de Livraison</FormLabel>
+                        <FormControl>
+                            <Textarea placeholder="Lieu de livraison (si différent de l'adresse du client)" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </CardContent>
         </Card>
 
         <Card>
@@ -194,7 +268,7 @@ export default function OrderForm() {
               {fields.map((field, index) => (
                 <div key={field.id} className="flex gap-4 items-end p-4 border rounded-lg">
                   <div className="flex-1">
-                    <FormLabel>Article</FormLabel>
+                    <FormLabel>Désignation</FormLabel>
                     <Select onValueChange={(value) => handleProductChange(index, value)} defaultValue={field.productId}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un article" />
@@ -276,3 +350,5 @@ export default function OrderForm() {
     </Form>
   );
 }
+
+    
