@@ -40,8 +40,8 @@ import Image from 'next/image';
 import { Checkbox } from '@/components/ui/checkbox';
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import ProductCatalog from '@/app/products/product-catalog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 
 const orderItemSchema = z.object({
   productId: z.string().min(1, 'Produit requis'),
@@ -532,3 +532,5 @@ export default function OrderForm() {
     </Form>
   );
 }
+
+    
