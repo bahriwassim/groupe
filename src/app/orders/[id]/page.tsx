@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import { orders, clients, products } from '@/lib/data';
@@ -7,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer } from 'lucide-react';
@@ -111,8 +112,10 @@ const Invoice = ({ order, client, getProduct }: { order: any, client: any, getPr
 };
 
 
-export default function OrderDetailsPage({ params }: { params: { id: string } }) {
-  const order = orders.find(o => o.id === params.id);
+export default function OrderDetailsPage() {
+  const params = useParams<{ id: string }>();
+  const orderId = params.id;
+  const order = orders.find(o => o.id === orderId);
   const componentRef = useRef(null);
 
   const handlePrint = useReactToPrint({
