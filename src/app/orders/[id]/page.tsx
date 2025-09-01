@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { format } from 'date-fns';
 
 const statusColors: Record<OrderStatus, string> = {
   Saisi: 'bg-gray-200 text-gray-800 hover:bg-gray-200',
@@ -43,7 +44,7 @@ export default function OrderDetailsPage({ params }: { params: { id: string } })
                     <CardTitle className="flex justify-between items-start">
                         <div>
                             <h1 className="text-3xl font-bold tracking-tight">Commande {order.orderNumber}</h1>
-                            <p className="text-sm text-muted-foreground mt-1">Date de commande: {order.orderDate.toLocaleDateString()}</p>
+                            <p className="text-sm text-muted-foreground mt-1">Date de commande: {format(order.orderDate, 'dd/MM/yyyy')}</p>
                         </div>
                         <Badge variant="outline" className={cn("text-base border-transparent", statusColors[order.status])}>
                             {order.status}
@@ -114,7 +115,7 @@ export default function OrderDetailsPage({ params }: { params: { id: string } })
                     <CardTitle>Livraison</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                    <p className="font-semibold text-lg">Date de livraison: {order.deliveryDate.toLocaleDateString()}</p>
+                    <p className="font-semibold text-lg">Date de livraison: {format(order.deliveryDate, 'dd/MM/yyyy')}</p>
                     {client && <p className="text-sm text-muted-foreground">Adresse: {client.address}</p>}
                 </CardContent>
             </Card>

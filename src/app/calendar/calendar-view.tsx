@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { orders, clients, orderStatuses, products } from '@/lib/data';
 import type { OrderStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { isSameDay } from 'date-fns';
+import { isSameDay, format } from 'date-fns';
 
 const statusColors: Record<OrderStatus, string> = {
   Saisi: 'bg-gray-200 text-gray-800 hover:bg-gray-200',
@@ -81,7 +81,7 @@ export default function CalendarView() {
         
         <div className="space-y-4">
           <h2 className="text-xl font-bold font-headline">
-            Commandes pour le {date ? date.toLocaleDateString() : '...'}
+            Commandes pour le {date ? format(date, 'dd/MM/yyyy') : '...'}
           </h2>
           {filteredOrders.length > 0 ? (
             filteredOrders.map(order => (

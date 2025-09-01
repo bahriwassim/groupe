@@ -13,6 +13,7 @@ import { orders, clients } from '@/lib/data';
 import type { OrderStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
 
 const statusColors: Record<OrderStatus, string> = {
   Saisi: 'bg-gray-200 text-gray-800 hover:bg-gray-200',
@@ -46,7 +47,7 @@ export default function OrderList() {
             <TableRow key={order.id} className="cursor-pointer" onClick={() => router.push(`/orders/${order.id}`)}>
               <TableCell className="font-medium">{order.orderNumber}</TableCell>
               <TableCell>{getClientName(order.clientId)}</TableCell>
-              <TableCell>{order.deliveryDate.toLocaleDateString()}</TableCell>
+              <TableCell>{format(order.deliveryDate, 'dd/MM/yyyy')}</TableCell>
               <TableCell>
                 <Badge variant="outline" className={cn("border-transparent", statusColors[order.status])}>
                   {order.status}
